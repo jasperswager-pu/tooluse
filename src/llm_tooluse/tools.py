@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Set, Union
 from loguru import logger
 
 from llm_tooluse.schemagenerators import ParameterSchema, ToolSchema
+import time
 
 
 @dataclass
@@ -34,8 +35,11 @@ class MCPToolReference:
             Tool execution result
         """
         logger.info(f"Calling MCP tool '{self.name}' with args: {kwargs}")
+        start = time.perf_counter()
         async with self._client as client:
             result = await client.call_tool(self.name, kwargs)
+            elapsed = time.perf_counter() - start
+            logger.info(f"[tool_call] {self.name}: {elapsed:.3f}s")
             logger.debug(f"Found result: {result}")
             if hasattr(result, "content") and len(result.content) > 0:
                 logger.debug(f"Returning result.content: {result.content}")
