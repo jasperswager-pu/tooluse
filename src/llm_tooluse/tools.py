@@ -41,10 +41,21 @@ class MCPToolReference:
             elapsed = time.perf_counter() - start
             logger.info(f"[tool_call] {self.name}: {elapsed:.3f}s")
             logger.debug(f"Found result: {result}")
-            if hasattr(result, "content") and len(result.content) > 0:
-                logger.debug(f"Returning result.content: {result.content}")
-                return result.content[0].text
-            logger.warning("No content, returning raw result")
+            # Lees het VOLLEDIGE resultaat. Een MCP-resultaat kan meerdere
+            # content-blokken bevatten: een tool die een lijst teruggeeft levert
+            # één blok per item. Het oude result.content[0].text kapte zo'n lijst
+            # af tot enkel het eerste item. Voeg daarom alle tekstblokken samen.
+            content = getattr(result, "content", None)
+            if content:
+                texts = [
+                    block.text
+                    for block in content
+                    if getattr(block, "text", None) is not None
+                ]
+                if texts:
+                    logger.debug(f"Returning {len(texts)} content block(s)")
+                    return "\n".join(texts)
+            logger.warning("No text content, returning raw result")
             return result
 
     def __hash__(self) -> int:
